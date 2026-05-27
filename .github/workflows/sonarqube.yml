@@ -1,20 +1,35 @@
-name: SonarQube Scan
+name: SonarQube Analysis
 
 on:
+  pull_request:
   push:
     branches:
       - main
 
 jobs:
-  sonar:
+  sonarqube:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Code
+      - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
 
       - name: SonarQube Scan
         uses: SonarSource/sonarqube-scan-action@master
         env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+
+      - name: SonarQube Quality Gate Check
+        uses: sonarsource/sonarqube-quality-gate-action@master
+        timeout-minutes: 5
+        env:
           SONAR_TOKEN: ${{ sqp_ef18da2bd37644c8481316b86503136fdb4b91d3 }}
-          SONAR_HOST_URL: http://localhost:9000
+          SONAR_HOST_URL:{{ http://localhost:9000 }}
