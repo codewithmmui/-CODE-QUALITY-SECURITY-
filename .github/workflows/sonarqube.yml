@@ -5,10 +5,21 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
 
 jobs:
   sonarqube:
     runs-on: ubuntu-latest
+    env:
+      # Credentials come from repository secrets only. The token that used to be
+      # hardcoded here and in sonar-project.properties was published in this
+      # repository and must be revoked in SonarQube.
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
 
     steps:
       - name: Checkout Repository
@@ -21,15 +32,15 @@ jobs:
         with:
           node-version: 20
 
+      - name: Report missing configuration
+        if: env.SONAR_TOKEN == '' || env.SONAR_HOST_URL == ''
+        run: echo "::warning::SONAR_TOKEN and/or SONAR_HOST_URL secrets are not configured; skipping the scan and quality gate."
+
       - name: SonarQube Scan
-        uses: SonarSource/sonarqube-scan-action@master
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
+        uses: SonarSource/sonarqube-scan-action@v8.5.1
 
       - name: SonarQube Quality Gate Check
-        uses: sonarsource/sonarqube-quality-gate-action@master
+        if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
+        uses: SonarSource/sonarqube-quality-gate-action@v1.2.1
         timeout-minutes: 5
-        env:
-          SONAR_TOKEN: ${{ sqp_ef18da2bd37644c8481316b86503136fdb4b91d3 }}
-          SONAR_HOST_URL:{{ http://localhost:9000 }}
